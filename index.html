@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Chamuscagem Têxtil</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 24px;
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+        p.subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        
+        /* Área de visualização */
+        .visor {
+            background-color: #eef2f3;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            height: 250px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 25px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+        }
+
+        /* Tecido se movendo */
+        .tecido {
+            width: 200%;
+            height: 60px;
+            background: repeating-linear-gradient(
+                90deg,
+                #ecf0f1,
+                #ecf0f1 10px,
+                #bdc3c7 10px,
+                #bdc3c7 11px
+            );
+            position: absolute;
+            top: 40px;
+            left: 0;
+            animation: moverTecido 2s linear infinite;
+            border-bottom: 2px solid #95a5a6;
+            z-index: 2;
+        }
+
+        /* Animação do movimento */
+        @keyframes moverTecido {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Queimador e Chama */
+        .queimador-container {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: bottom 0.3s ease;
+            z-index: 1;
+        }
+        
+        .chama {
+            width: 40px;
+            height: 50px;
+            background: linear-gradient(to top, #3498db, #f39c12, transparent);
+            border-radius: 50% 50% 20% 20%;
+            filter: blur(2px);
+            transition: all 0.3s ease;
+            animation: piscarChama 0.1s alternate infinite;
+        }
+
+        @keyframes piscarChama {
+            0% { transform: scaleY(1); opacity: 0.9; }
+            100% { transform: scaleY(1.1); opacity: 1; }
+        }
+
+        .tubo-gas {
+            width: 50px;
+            height: 20px;
+            background-color: #7f8c8d;
+            border-radius: 4px;
+            margin-top: -5px;
+        }
+
+        /* Controles (Sliders) */
+        .controles {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        .controle-grupo {
+            display: flex;
+            flex-direction: column;
+        }
+        .controle-grupo label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+        input[type=range], select {
+            width: 100%;
+            cursor: pointer;
+        }
+        select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #bdc3c7;
+            background-color: #fff;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+
+        /* Área de Resultado */
+        .resultado-box {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .status-perfeito { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status-insuficiente { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .status-queimado { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        /* Detalhe da Fibra Resultante */
+        .fibra-zoom {
+            margin-top: 15px;
+            font-size: 14px;
+            font-weight: normal;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Simulador de Chamuscagem Têxtil</h1>
+        <p class="subtitle">Ajuste os parâmetros para encontrar o equilíbrio térmico ideal</p>
+
+        <!-- Representação Visual -->
+        <div class="visor">
+            <div class="tecido" id="tecidoAnimado"></div>
+            
+            <div class="queimador-container" id="queimador">
+                <div class="chama" id="chamaVisual"></div>
+                <div class="tubo-gas"></div>
+            </div>
+        </div>
+
+        <!-- Sliders de Controle -->
+        <div class="controles">
+            <div class="controle-grupo">
+                <label for="tipoFibra">Composição da Fibra</label>
+                <select id="tipoFibra">
+                    <option value="algodao">100% Algodão (Sensível à queima/carbonização)</option>
+                    <option value="poliester">100% Poliéster (Sensível à fusão/derretimento)</option>
+                    <option value="misto">Misto Algodão / Poliéster</option>
+                </select>
+            </div>
+
+            <div class="controle-grupo">
+                <label>Velocidade do Tecido <span id="valVelocidade">80 m/min</span></label>
+                <input type="range" id="velocidade" min="20" max="150" value="80">
+            </div>
+
+            <div class="controle-grupo">
+                <label>Intensidade da Chama (Gás) <span id="valIntensidade">50 %</span></label>
+                <input type="range" id="intensidade" min="10" max="100" value="50">
+            </div>
+
+            <div class="controle-grupo">
+                <label>Distância da Chama <span id="valDistancia">15 mm</span></label>
+                <input type="range" id="distancia" min="5" max="30" value="15">
+            </div>
+        </div>
+
+        <!-- Painel de Diagnóstico -->
+        <div id="resultadoPlacar" class="resultado-box status-perfeito">
+            <div id="resultadoTexto">Chamuscagem Perfeita</div>
+            <div class="fibra-zoom" id="fibraTexto">Superfície limpa, sem furos e sem pilling.</div>
+        </div>
+    </div>
+
+    <script>
+        // Elementos do DOM
+        const sliderVelocidade = document.getElementById('velocidade');
+        const sliderIntensidade = document.getElementById('intensidade');
+        const sliderDistancia = document.getElementById('distancia');
+        const selectFibra = document.getElementById('tipoFibra');
+
+        const valVelocidade = document.getElementById('valVelocidade');
+        const valIntensidade = document.getElementById('valIntensidade');
+        const valDistancia = document.getElementById('valDistancia');
+
+        const tecidoAnimado = document.getElementById('tecidoAnimado');
+        const chamaVisual = document.getElementById('chamaVisual');
+        const queimador = document.getElementById('queimador');
+
+        const placar = document.getElementById('resultadoPlacar');
+        const textoPlacar = document.getElementById('resultadoTexto');
+        const textoFibra = document.getElementById('fibraTexto');
+
+        // Função principal da simulação
+        function atualizarSimulacao() {
+            const v = parseFloat(sliderVelocidade.value);
+            const i = parseFloat(sliderIntensidade.value);
+            const d = parseFloat(sliderDistancia.value);
+            const fibra = selectFibra.value;
+
+            // Atualização dos rótulos
+            valVelocidade.textContent = v + " m/min";
+            valIntensidade.textContent = i + " %";
+            valDistancia.textContent = d + " mm";
+
+            // Visualização da animação
+            const tempoAnimacao = 200 / v; 
+            tecidoAnimado.style.animationDuration = tempoAnimacao + "s";
+
+            // Tamanho da chama
+            const alturaChama = (i / 100) * 80 + 20;
+            chamaVisual.style.height = alturaChama + "px";
+
+            // Posição do queimador
+            const posicaoBottom = 140 - (d * 3.5); 
+            queimador.style.bottom = posicaoBottom + "px";
+
+            // Fator de ajuste por fibra
+            const sensibilidade = { algodao: 1.0, poliester: 1.25, misto: 1.1 };
+            const cargaTermica = ((i * 24) / (v * d)) * sensibilidade[fibra];
+
+            // Reset de classes
+            placar.className = "resultado-box";
+
+            if (cargaTermica < 0.7) {
+                placar.classList.add("status-insuficiente");
+                textoPlacar.textContent = "Chamuscagem Insuficiente (Falta Calor)";
+                textoFibra.textContent = "Problema: O tecido passa rápido demais ou a chama está fraca/distante. Fibras (pilling) permanecem na superfície e causarão defeitos no tingimento.";
+                tecidoAnimado.style.background = "repeating-linear-gradient(90deg, #ecf0f1, #ecf0f1 10px, #bdc3c7 10px, #bdc3c7 11px)";
+            
+            } else if (cargaTermica > 1.4) {
+                placar.classList.add("status-queimado");
+                if (fibra === "poliester") {
+                    textoPlacar.textContent = "Fusão Térmica (Poliéster Derretido)";
+                    textoFibra.textContent = "Problema: Calor excessivo fundiu as fibras sintéticas, formando microesferas duras e dando toque áspero ao tecido.";
+                    tecidoAnimado.style.background = "repeating-linear-gradient(90deg, #b2bec3, #636e72 10px, #dcdde1 10px, #b2bec3 11px)";
+                } else {
+                    textoPlacar.textContent = "Risco de Queima / Carbonização (Calor Excessivo)";
+                    textoFibra.textContent = "Problema: Exposição excessiva ao calor. O algodão está amarelando e perdendo resistência mecânica. Risco iminente de furos!";
+                    tecidoAnimado.style.background = "repeating-linear-gradient(90deg, #dcdde1, #e1b12c 10px, #f6e58d 10px, #dcdde1 11px)";
+                }
+            
+            } else {
+                placar.classList.add("status-perfeito");
+                textoPlacar.textContent = "Chamuscagem Perfeita (Equilíbrio Ideal)";
+                textoFibra.textContent = "Sucesso: O tempo de exposição, distância e intensidade estão em equilíbrio térmico. Superfície lisa e pronta para o beneficiamento.";
+                tecidoAnimado.style.background = "repeating-linear-gradient(90deg, #ffffff, #ffffff 10px, #ecf0f1 10px, #ecf0f1 11px)";
+            }
+        }
+
+        // Eventos
+        sliderVelocidade.addEventListener('input', atualizarSimulacao);
+        sliderIntensidade.addEventListener('input', atualizarSimulacao);
+        sliderDistancia.addEventListener('input', atualizarSimulacao);
+        selectFibra.addEventListener('change', atualizarSimulacao);
+
+        // Inicialização
+        atualizarSimulacao();
+    </script>
+</body>
+</html>
